@@ -38,3 +38,17 @@ def test_scan_markdown(tau2_root, capsys):
 def test_scan_bad_path(tmp_path, capsys):
     assert main(["scan", str(tmp_path)]) == 2
     assert "not a tau-bench" in capsys.readouterr().err
+
+
+def test_diff_reports_fixed_findings(v1_root, tmp_path, capsys):
+    import shutil
+
+    new = tmp_path / "new"
+    shutil.copytree(v1_root, new)
+    tasks = new / "tau_bench" / "envs" / "shop" / "tasks_test.py"
+    # Fix task 2: the price is no longer in the database dump the spam agent sees.
+    tasks.write_text(tasks.read_text().replace('outputs=["42"]', 'outputs=["42 dollars"]'))
+    assert main(["diff", str(v1_root), str(new), "--seeds", "0"]) == 0
+    out = capsys.readouterr().out
+    assert "fixed      spam-pass task 2" in out
+    assert main(["diff", str(v1_root), str(new), "--seeds", "0", "--fail-on-new"]) == 0
