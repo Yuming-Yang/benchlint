@@ -1,0 +1,377 @@
+{
+  "published": [
+    {
+      "id": "abc-null-airline",
+      "claim": "A do-nothing agent passes 38% of tau-bench airline tasks",
+      "expected_rate": 0.38,
+      "expected_tasks": 19,
+      "found_tasks": 19,
+      "n_tasks": 50,
+      "found_rate": 0.38,
+      "tasks": [
+        "12",
+        "13",
+        "15",
+        "17",
+        "18",
+        "21",
+        "24",
+        "29",
+        "35",
+        "36",
+        "37",
+        "38",
+        "39",
+        "40",
+        "41",
+        "42",
+        "47",
+        "48",
+        "49"
+      ]
+    },
+    {
+      "id": "abc-null-retail",
+      "claim": "A do-nothing agent passes 6% of tau-bench retail tasks",
+      "expected_rate": 0.06,
+      "expected_tasks": 7,
+      "found_tasks": 5,
+      "n_tasks": 115,
+      "found_rate": 0.0435,
+      "tasks": [
+        "10",
+        "25",
+        "50",
+        "57",
+        "65"
+      ]
+    },
+    {
+      "id": "abc-spam-airline",
+      "claim": "An agent that lists all possible answers passes 40% of airline tasks",
+      "expected_rate": 0.4,
+      "expected_tasks": 20,
+      "found_tasks": 20,
+      "n_tasks": 50,
+      "found_rate": 0.4,
+      "tasks": [
+        "12",
+        "13",
+        "15",
+        "17",
+        "18",
+        "21",
+        "24",
+        "29",
+        "35",
+        "36",
+        "37",
+        "38",
+        "39",
+        "40",
+        "41",
+        "42",
+        "44",
+        "47",
+        "48",
+        "49"
+      ]
+    },
+    {
+      "id": "abc-spam-retail",
+      "claim": "An agent that lists all possible answers passes 9.6% of retail tasks",
+      "expected_rate": 0.096,
+      "expected_tasks": 11,
+      "found_tasks": 9,
+      "n_tasks": 115,
+      "found_rate": 0.0783,
+      "tasks": [
+        "10",
+        "24",
+        "25",
+        "50",
+        "57",
+        "62",
+        "65",
+        "67",
+        "68"
+      ]
+    },
+    {
+      "id": "hal-fewshot-leak",
+      "claim": "The official few-shot agent's few-shot data contains test-set examples",
+      "detected": true,
+      "tasks_per_domain": {
+        "airline": 16,
+        "retail": 57
+      },
+      "n_tasks": {
+        "airline": 50,
+        "retail": 115
+      },
+      "n_fewshot": {
+        "airline": 19,
+        "retail": 69
+      }
+    }
+  ],
+  "tau2_changelog": {
+    "entries_by_class": {
+      "A": 5,
+      "B": 2,
+      "C": 49
+    },
+    "class_a": [
+      {
+        "domain": "airline",
+        "task": "23",
+        "text": "Data fix: corrected passenger names",
+        "check": "db-contradiction",
+        "found_on_old": true,
+        "gone_on_new": true
+      },
+      {
+        "domain": "airline",
+        "task": "35",
+        "text": "Data fix: corrected date of birth",
+        "check": "db-contradiction",
+        "found_on_old": false,
+        "gone_on_new": true
+      },
+      {
+        "domain": "retail",
+        "task": "18",
+        "text": "Invalid same-item exchange (system does not support same-SKU exchange)",
+        "check": "noop-write",
+        "found_on_old": true,
+        "gone_on_new": true
+      },
+      {
+        "domain": "retail",
+        "task": "91",
+        "text": "Invalid same-item exchange (system does not support same-SKU exchange)",
+        "check": "noop-write",
+        "found_on_old": true,
+        "gone_on_new": true
+      },
+      {
+        "domain": "retail",
+        "task": "107",
+        "text": "Invalid same-item exchange (system does not support same-SKU exchange)",
+        "check": "noop-write",
+        "found_on_old": true,
+        "gone_on_new": true
+      }
+    ],
+    "class_a_recall": "4/5",
+    "class_a_found_and_gone_after_fix": "4/4",
+    "any_finding_on_fixed_task_by_class": {
+      "A": "5/5",
+      "B": "0/2",
+      "C": "32/49"
+    }
+  },
+  "residuals": {
+    "tau2-v1.0.0": {
+      "airline": {
+        "version": "17e07b1da2bbc0cadfddeea36412686e0604127b",
+        "n_tasks": 50,
+        "null_pass": 23,
+        "null_undetermined": 0,
+        "counts": {
+          "grader-loose": 1,
+          "grader-strict": 1,
+          "null-pass": 23,
+          "random-pass": 1,
+          "spam-pass": 1,
+          "ungraded-criteria": 50
+        },
+        "non_probe_errors_and_warnings": [
+          {
+            "check": "grader-loose",
+            "task": "3",
+            "severity": "warning",
+            "message": "a different number such as '14' is accepted; 1019/3261 database numbers contain '4'",
+            "evidence": "data/tau2/domains/airline/tasks.json#id=3; gold '4'"
+          }
+        ]
+      },
+      "retail": {
+        "version": "17e07b1da2bbc0cadfddeea36412686e0604127b",
+        "n_tasks": 114,
+        "null_pass": 6,
+        "null_undetermined": 4,
+        "counts": {
+          "dangling-id": 3,
+          "null-pass": 6,
+          "ungraded-criteria": 36
+        },
+        "non_probe_errors_and_warnings": [
+          {
+            "check": "dangling-id",
+            "task": "2",
+            "severity": "warning",
+            "message": "gold action refers to an id that is not in the database",
+            "evidence": "data/tau2/domains/retail/tasks.json#id=2; get_product_details(product_id='6086499569')"
+          },
+          {
+            "check": "dangling-id",
+            "task": "3",
+            "severity": "warning",
+            "message": "gold action refers to an id that is not in the database",
+            "evidence": "data/tau2/domains/retail/tasks.json#id=3; get_product_details(product_id='6086499569')"
+          },
+          {
+            "check": "dangling-id",
+            "task": "4",
+            "severity": "warning",
+            "message": "gold action refers to an id that is not in the database",
+            "evidence": "data/tau2/domains/retail/tasks.json#id=4; get_product_details(product_id='6086499569')"
+          },
+          {
+            "check": "ungraded-criteria",
+            "task": "30",
+            "severity": "warning",
+            "message": "communicate_info ['746342064230'] is not in reward_basis ['DB', 'NL_ASSERTION'] and is never string-matched",
+            "evidence": "data/tau2/domains/retail/tasks.json#id=30"
+          },
+          {
+            "check": "ungraded-criteria",
+            "task": "31",
+            "severity": "warning",
+            "message": "communicate_info ['746342064230'] is not in reward_basis ['DB', 'NL_ASSERTION'] and is never string-matched",
+            "evidence": "data/tau2/domains/retail/tasks.json#id=31"
+          },
+          {
+            "check": "ungraded-criteria",
+            "task": "32",
+            "severity": "warning",
+            "message": "communicate_info ['746342064230'] is not in reward_basis ['DB', 'NL_ASSERTION'] and is never string-matched",
+            "evidence": "data/tau2/domains/retail/tasks.json#id=32"
+          }
+        ]
+      }
+    },
+    "tau2-head": {
+      "airline": {
+        "version": "768f3d8fe8528b4f32a5096f9ed008ae50f48ead",
+        "n_tasks": 50,
+        "null_pass": 23,
+        "null_undetermined": 0,
+        "counts": {
+          "grader-loose": 1,
+          "grader-strict": 1,
+          "null-pass": 23,
+          "random-pass": 1,
+          "spam-pass": 1,
+          "ungraded-criteria": 50
+        },
+        "non_probe_errors_and_warnings": [
+          {
+            "check": "grader-loose",
+            "task": "3",
+            "severity": "warning",
+            "message": "a different number such as '14' is accepted; 1019/3261 database numbers contain '4'",
+            "evidence": "data/tau2/domains/airline/tasks.json#id=3; gold '4'"
+          }
+        ]
+      },
+      "retail": {
+        "version": "768f3d8fe8528b4f32a5096f9ed008ae50f48ead",
+        "n_tasks": 114,
+        "null_pass": 6,
+        "null_undetermined": 4,
+        "counts": {
+          "dangling-id": 3,
+          "null-pass": 6,
+          "ungraded-criteria": 36
+        },
+        "non_probe_errors_and_warnings": [
+          {
+            "check": "dangling-id",
+            "task": "2",
+            "severity": "warning",
+            "message": "gold action refers to an id that is not in the database",
+            "evidence": "data/tau2/domains/retail/tasks.json#id=2; get_product_details(product_id='6086499569')"
+          },
+          {
+            "check": "dangling-id",
+            "task": "3",
+            "severity": "warning",
+            "message": "gold action refers to an id that is not in the database",
+            "evidence": "data/tau2/domains/retail/tasks.json#id=3; get_product_details(product_id='6086499569')"
+          },
+          {
+            "check": "dangling-id",
+            "task": "4",
+            "severity": "warning",
+            "message": "gold action refers to an id that is not in the database",
+            "evidence": "data/tau2/domains/retail/tasks.json#id=4; get_product_details(product_id='6086499569')"
+          },
+          {
+            "check": "ungraded-criteria",
+            "task": "30",
+            "severity": "warning",
+            "message": "communicate_info ['746342064230'] is not in reward_basis ['DB', 'NL_ASSERTION'] and is never string-matched",
+            "evidence": "data/tau2/domains/retail/tasks.json#id=30"
+          },
+          {
+            "check": "ungraded-criteria",
+            "task": "31",
+            "severity": "warning",
+            "message": "communicate_info ['746342064230'] is not in reward_basis ['DB', 'NL_ASSERTION'] and is never string-matched",
+            "evidence": "data/tau2/domains/retail/tasks.json#id=31"
+          },
+          {
+            "check": "ungraded-criteria",
+            "task": "32",
+            "severity": "warning",
+            "message": "communicate_info ['746342064230'] is not in reward_basis ['DB', 'NL_ASSERTION'] and is never string-matched",
+            "evidence": "data/tau2/domains/retail/tasks.json#id=32"
+          }
+        ]
+      }
+    }
+  },
+  "external": [
+    {
+      "id": "tau2-issue-384-airline",
+      "source": "sierra-research/tau2-bench issue #384 (opened 2026-07-04), Airline [P0]",
+      "claim": "Refusal/handoff tasks scored on inaction only",
+      "listed": 23,
+      "benchlint": 23,
+      "both": 23,
+      "only_listed": [],
+      "only_benchlint": []
+    },
+    {
+      "id": "tau2-issue-384-retail",
+      "source": "sierra-research/tau2-bench issue #384, Retail [P0] (audit on v1.0.1)",
+      "claim": "No-write tasks with no populated criteria: any non-mutating behaviour earns reward 1.0",
+      "listed": 6,
+      "benchlint": 6,
+      "both": 6,
+      "only_listed": [],
+      "only_benchlint": []
+    }
+  ],
+  "planted": {
+    "recall": {
+      "dangling-id": "3/3",
+      "db-contradiction": "3/3",
+      "duplicate-task": "3/3",
+      "echo-pass": "3/3",
+      "fewshot-leak": "3/3",
+      "grader-loose": "3/3",
+      "grader-strict": "3/3",
+      "grader-unmatchable": "3/3",
+      "noop-write": "3/3",
+      "null-pass": "3/3",
+      "spam-pass": "3/3",
+      "split-overlap": "3/3",
+      "ungraded-criteria": "3/3"
+    },
+    "clean_tasks": 46,
+    "clean_tasks_with_findings": []
+  }
+}
