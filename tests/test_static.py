@@ -109,12 +109,16 @@ def test_ungraded_criteria():
             task(0, nl=["Agent refuses."], basis=("DB", "COMMUNICATE")),
             task(1, nl=["Agent refuses."], basis=("DB", "NL_ASSERTION")),
             task(2, outputs=["42"], basis=("DB",)),
+            task(3, outputs=["42"], basis=("DB", "NL_ASSERTION"), nl=["Agent says 42."]),
+            task(4, outputs=["42"], basis=("DB", "NL_ASSERTION")),  # empty nl: nothing judges it
         ],
         tau2=True,
     )
     assert checks(ungraded_criteria(b)) == {
         ("ungraded-criteria", "0", "info"),
         ("ungraded-criteria", "2", "warning"),
+        ("ungraded-criteria", "3", "info"),
+        ("ungraded-criteria", "4", "warning"),
     }
 
 

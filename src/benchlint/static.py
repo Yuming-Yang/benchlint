@@ -334,14 +334,17 @@ def ungraded_criteria(bench: Benchmark) -> list[Finding]:
                 )
             )
         if crit.outputs and not basis & {"OUTPUTS", "COMMUNICATE"}:
+            # With NL assertions graded, an LLM judge may check the same facts.
+            judged = "NL_ASSERTION" in basis and bool(crit.nl_assertions)
             findings.append(
                 Finding(
                     "ungraded-criteria",
                     task.id,
-                    Severity.WARNING,
+                    Severity.INFO if judged else Severity.WARNING,
                     Basis.PROVEN,
                     f"communicate_info {crit.outputs} is not in reward_basis "
-                    f"{list(crit.reward_basis)} and is never graded",
+                    f"{list(crit.reward_basis)} and is never string-matched"
+                    + ("; check that the nl_assertions cover it" if judged else ""),
                     task.location,
                 )
             )
