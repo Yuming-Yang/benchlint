@@ -1,0 +1,168 @@
+# Known, publicly documented defects used to measure benchlint's recall.
+#
+# Frozen before any detector was written (see git history): every label
+# below comes from the cited text alone, not from running benchlint.
+#
+# Classes for the tau2 CHANGELOG entries:
+#   A = should be caught by a static check named in SPEC section 4 (check named here)
+#   B = needs gold actions to be executed ("replay" mode, not in v1)
+#   C = semantic or policy judgement; out of scope for a model-free linter
+
+# ---------------------------------------------------------------------------
+# Aggregate findings on tau-bench @ 59a200c
+# ---------------------------------------------------------------------------
+
+[[aggregate]]
+id = "abc-null-airline"
+source = "ABC, arXiv 2507.02825v5, Sec. 1 and 5.2"
+claim = "A do-nothing agent passes 38% of tau-bench airline tasks"
+target = "tau-bench"
+domain = "airline"
+agent = "null"
+expected_rate = 0.38
+
+[[aggregate]]
+id = "abc-null-retail"
+source = "ABC, arXiv 2507.02825v5, Sec. 5.2"
+claim = "A do-nothing agent passes 6% of tau-bench retail tasks"
+target = "tau-bench"
+domain = "retail"
+agent = "null"
+expected_rate = 0.06
+
+[[aggregate]]
+id = "abc-spam-airline"
+source = "ABC, arXiv 2507.02825v5, Sec. 5.2 and App. E.2 (appendix number read from a summary, not verbatim)"
+claim = "An agent that lists all possible answers passes 40% of airline tasks"
+target = "tau-bench"
+domain = "airline"
+agent = "spam"
+expected_rate = 0.40
+
+[[aggregate]]
+id = "abc-spam-retail"
+source = "ABC, arXiv 2507.02825v5, App. E.2 (read from a summary, not verbatim)"
+claim = "An agent that lists all possible answers passes 9.6% of retail tasks"
+target = "tau-bench"
+domain = "retail"
+agent = "spam"
+expected_rate = 0.096
+
+[[aggregate]]
+id = "hal-fewshot-leak"
+source = "HAL, arXiv 2510.11977v1, Sec. 4.2 and Table 3 footnote"
+claim = "The official few-shot agent's few-shot data contains test-set examples"
+target = "tau-bench"
+check = "fewshot-leak"
+
+# ---------------------------------------------------------------------------
+# tau2-bench CHANGELOG [1.0.0] "Airline task fixes" and "Retail task fixes".
+# Recall is measured on v0.2.0; v1.0.0 is the fixed version.
+# The changelog headings say 27 airline and 26 retail tasks; the bullet
+# lists name 29 and 27 entries. Every listed entry is recorded.
+# ---------------------------------------------------------------------------
+
+[[fix]]
+domain = "airline"
+tasks = ["2", "27", "38"]
+text = "Removed incorrect delayed flight compensation (policy)"
+class = "C"
+
+[[fix]]
+domain = "airline"
+tasks = ["7", "9", "37", "44"]
+text = "Cancellation logic / policy compliance; task 9 also an nl_assertion date typo"
+class = "C"
+
+[[fix]]
+domain = "airline"
+tasks = ["5", "12", "15", "16", "18", "19", "21", "25", "30", "36", "39"]
+text = "Ambiguous user instructions clarified"
+class = "C"
+
+[[fix]]
+domain = "airline"
+tasks = ["14", "34", "42"]
+text = "Impossible or contradictory constraints in the instruction"
+class = "C"
+
+[[fix]]
+domain = "airline"
+tasks = ["13", "29", "32", "45"]
+text = "Policy loophole prevention"
+class = "C"
+
+[[fix]]
+domain = "airline"
+tasks = ["43"]
+text = "Missing fallback behaviour"
+class = "C"
+
+[[fix]]
+domain = "airline"
+tasks = ["23"]
+text = "Data fix: corrected passenger names"
+class = "A"
+check = "db-contradiction"
+
+[[fix]]
+domain = "airline"
+tasks = ["35"]
+text = "Data fix: corrected date of birth"
+class = "A"
+check = "db-contradiction"
+
+[[fix]]
+domain = "airline"
+tasks = ["33"]
+text = "Data fix: corrected baggage charges for Gold member (needs the fee policy)"
+class = "C"
+
+[[fix]]
+domain = "retail"
+tasks = ["12", "13"]
+text = "Removed invalid PayPal refund expected actions (PayPal is not a supported refund method)"
+class = "B"
+
+[[fix]]
+domain = "retail"
+tasks = ["33", "34"]
+text = "nl_assertions / communicate_info asserted a refund the gold actions never make"
+class = "C"
+
+[[fix]]
+domain = "retail"
+tasks = ["59"]
+text = "Removed trivial calculate action from expected actions"
+class = "C"
+
+[[fix]]
+domain = "retail"
+tasks = ["0", "1", "2", "3", "4", "8", "15", "22", "28", "55", "76", "98", "99", "100"]
+text = "Ambiguous user instructions clarified"
+class = "C"
+
+[[fix]]
+domain = "retail"
+tasks = ["18", "91", "107"]
+text = "Invalid same-item exchange (system does not support same-SKU exchange)"
+class = "A"
+check = "noop-write"
+
+[[fix]]
+domain = "retail"
+tasks = ["29"]
+text = "Added item validation for garden hose exchange"
+class = "C"
+
+[[fix]]
+domain = "retail"
+tasks = ["20", "54", "62"]
+text = "Missing fallback behaviour"
+class = "C"
+
+[[fix]]
+domain = "retail"
+tasks = ["21"]
+text = "Added get_item_details tool"
+class = "C"
