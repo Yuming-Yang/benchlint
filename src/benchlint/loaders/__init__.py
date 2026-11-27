@@ -52,8 +52,14 @@ def domains(root: Path) -> list[str]:
     if kind == "tau-bench":
         base = root / "tau_bench" / "envs"
         return sorted(p.name for p in base.iterdir() if (p / "tasks_test.py").is_file())
+    from benchlint.loaders.tau2 import supported
+
     base = root / "data" / "tau2" / "domains"
-    return sorted(p.name for p in base.iterdir() if (p / "tasks.json").is_file())
+    return sorted(
+        p.name
+        for p in base.iterdir()
+        if (p / "tasks.json").is_file() and supported(p / "tasks.json")
+    )
 
 
 def load(root: Path, domain: str) -> Benchmark:

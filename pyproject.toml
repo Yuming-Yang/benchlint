@@ -24,6 +24,7 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["tests"]
 # tau-bench task files are named tasks_test.py; only collect test_*.py.
 python_files = ["test_*.py"]
 norecursedirs = ["fixtures"]

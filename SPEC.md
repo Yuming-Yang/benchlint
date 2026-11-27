@@ -64,6 +64,8 @@ For each gold output or `communicate_info` string, benchlint feeds the re-implem
 
 - **Equivalent renderings**, which a correct grader should accept: the thousands separator (`1093.34` → `1,093.34`), a currency sign, a dropped trailing zero (`625.60` → `625.6`), an added one, and upper case. A rejection is **too strict**.
 - **Near-miss decoys**, which a correct grader should reject: another number that contains the gold string (`10` inside `110` or `2010`), and the gold string as a prefix of a longer token. An acceptance is **too loose**.
+Check ids: `grader-strict`, `grader-loose`, `grader-unmatchable`.
+
 - **Unmatchable gold**: a gold string the matcher can never accept. τ-bench strips commas from the response but not from the gold, so a gold string containing a comma can never match. This finding is `proven`.
 
 Perturbing gold **actions** (drop a write and check that the DB grader notices) needs execution, so it moves to replay mode (§3.1).
@@ -72,15 +74,15 @@ Perturbing gold **actions** (drop a write and check that the DB grader notices) 
 
 | Check | What | Basis |
 | --- | --- | --- |
-| `fewshot-leak` | A few-shot or other-split example shares identifying entities (user id, reservation or order id) and instruction text with a test task. This is the HAL finding. | heuristic |
-| `split-overlap` | The same instruction, or the same (user, gold actions), appears in two splits. | proven (exact) / heuristic (near) |
+| `fewshot-leak` | A few-shot example is closer, by content-word Jaccard, to a test task than to any task of another split, and contains that task's user id (the HAL finding). | heuristic |
+| `split-overlap` | The same instruction or the same (user, gold) appears in another split (exact), or word 5-shingle Jaccard ≥ 0.8 (near). | proven (exact) / heuristic (near) |
 | `duplicate-task` | Two test tasks have identical instruction and gold. | proven |
-| `answer-in-prompt` | Every gold output appears in the user instruction. | proven |
-| `dangling-id` | A gold action argument named `*_id`/`*_ids` has a value absent from the database. | proven |
-| `noop-write` | A gold write action whose arguments make it a no-op, such as exchanging an item for itself. | proven |
-| `db-contradiction` | A gold argument contradicts the database record it names, such as a known passenger with a different date of birth. | heuristic |
-| `ungraded-criteria` | The task defines `nl_assertions` or `communicate_info` that its `reward_basis` does not grade. | proven |
-| `vacuous-task` | The grader checks nothing the initial state does not already satisfy. This is the static form of the null-agent pass. | proven |
+| `dangling-id` | A gold argument named `*_id`/`*_ids` has a value absent from the database. Ids quoted in the instruction (deliberate wrong ids) and ids used after an earlier gold write are skipped. | proven |
+| `noop-write` | A gold write whose `X` and `new_X` arguments are equal (exchange an item for itself). | proven |
+| `db-contradiction` | A gold person (`first_name`, `last_name`, `dob`) disagrees with the same person in the task user's saved records, or carries a saved person's date of birth under another name. | heuristic |
+| `ungraded-criteria` | `nl_assertions` or `communicate_info` that the task's `reward_basis` never grades. | proven |
+
+Two checks planned in the first draft are not separate checks. `vacuous-task` is exactly the `null-pass` probe finding, and `answer-in-prompt` is exactly the `echo-pass` finding (DECISIONS.md, D5).
 
 ### 4.4 Output
 

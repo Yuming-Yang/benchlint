@@ -7,6 +7,9 @@ Layout read (relative to the checkout root)::
     data/tau2/domains/<domain>/split_tasks.json  optional {split: [task ids]}
     src/tau2/domains/<domain>/tools.py           @is_tool(ToolType.X) decorators
 
+Tasks with an ``initial_state`` (telecom, mock) start from a modified
+database, which benchlint v1 does not model, so such domains are rejected.
+
 ``reward_basis`` defaults to ``[DB, COMMUNICATE]`` when a task leaves it null,
 as in ``src/tau2/data_model/tasks.py`` (line 274 @ v0.2.0, 370 @ v1.0.0).
 """
@@ -40,6 +43,16 @@ def instruction_text(task: dict[str, Any]) -> str:
     return "\n\n".join(parts)
 
 
+def supported(tasks_file: Path) -> bool:
+    """A task list benchlint can model: dicts that all start from ``db.json``."""
+    tasks = json.loads(tasks_file.read_text())
+    return (
+        isinstance(tasks, list)
+        and all(isinstance(t, dict) for t in tasks)
+        and not any(t.get("initial_state") for t in tasks)
+    )
+
+
 def parse_task(raw: dict[str, Any], location: str) -> Task:
     crit = raw.get("evaluation_criteria") or {}
     actions = [
@@ -69,6 +82,8 @@ def load(root: Path, domain: str) -> Benchmark:
     if not tasks_file.is_file():
         raise LoaderError(f"{tasks_file}: missing")
     rel = str(tasks_file.relative_to(root))
+    if not supported(tasks_file):
+        raise LoaderError(f"{rel}: not a task list starting from db.json (initial_state?)")
     raw_tasks = json.loads(tasks_file.read_text())
     tasks = [parse_task(t, f"{rel}#id={t['id']}") for t in raw_tasks]
     db_file = data_dir / "db.json"

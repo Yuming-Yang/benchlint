@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 from benchlint import __version__, loaders
+from benchlint.diff import diff_reports, render_diff
 from benchlint.findings import Severity, render_json, render_markdown, render_text
 from benchlint.scan import scan
 
@@ -41,6 +42,26 @@ def cmd_scan(args: argparse.Namespace) -> int:
     return _exit_code(reports, args.fail_on)
 
 
+def cmd_diff(args: argparse.Namespace) -> int:
+    old_root, new_root = Path(args.old), Path(args.new)
+    try:
+        domains = args.domain or sorted(
+            set(loaders.domains(old_root)) & set(loaders.domains(new_root))
+        )
+        diffs = [
+            diff_reports(
+                scan(loaders.load(old_root, d), seeds=args.seeds),
+                scan(loaders.load(new_root, d), seeds=args.seeds),
+            )
+            for d in domains
+        ]
+    except loaders.LoaderError as exc:
+        print(f"benchlint: {exc}", file=sys.stderr)
+        return 2
+    print(render_diff(diffs))
+    return 1 if args.fail_on_new and any(d.introduced for d in diffs) else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="benchlint", description=__doc__)
     parser.add_argument("--version", action="version", version=f"benchlint {__version__}")
@@ -58,6 +79,15 @@ def main(argv: list[str] | None = None) -> int:
     )
     p.add_argument("--seeds", type=int, default=20, help="random-agent seeds (default: 20)")
     p.set_defaults(func=cmd_scan)
+    d = sub.add_parser("diff", help="compare findings between two versions of a benchmark")
+    d.add_argument("old")
+    d.add_argument("new")
+    d.add_argument("--domain", action="append", help="domain to compare (default: shared)")
+    d.add_argument("--seeds", type=int, default=20)
+    d.add_argument(
+        "--fail-on-new", action="store_true", help="exit 1 if the new version adds findings"
+    )
+    d.set_defaults(func=cmd_diff)
     args = parser.parse_args(argv)
     if args.command is None:
         parser.print_help()
