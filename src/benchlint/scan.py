@@ -1,0 +1,17 @@
+"""Run every probe and check on one benchmark domain."""
+
+from __future__ import annotations
+
+from benchlint.findings import Report
+from benchlint.model import Benchmark
+from benchlint.probes import degenerate_agents
+
+
+def scan(bench: Benchmark, seeds: int = 20) -> Report:
+    report = Report(
+        benchmark=bench.name, domain=bench.domain, version=bench.version, n_tasks=len(bench.tasks)
+    )
+    findings, agents = degenerate_agents(bench, seeds=seeds)
+    report.findings += findings
+    report.summaries["agents"] = agents
+    return report
