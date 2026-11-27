@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from benchlint.findings import Report
 from benchlint.model import Benchmark
+from benchlint.perturb import check_outputs
 from benchlint.probes import degenerate_agents
 
 
@@ -14,4 +15,5 @@ def scan(bench: Benchmark, seeds: int = 20) -> Report:
     findings, agents = degenerate_agents(bench, seeds=seeds)
     report.findings += findings
     report.summaries["agents"] = agents
+    report.findings += check_outputs(bench)
     return report
