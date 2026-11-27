@@ -21,3 +21,19 @@ jobs:
         run: uv run ruff format --check .
       - name: Test
         run: uv run pytest
+
+  reproduce:
+    # Fetches the pinned public benchmarks (git only, no model or paid service)
+    # and checks that results/ still matches what the code produces.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Install
+        run: uv sync --locked --python 3.12
+      - name: Fetch targets
+        run: scripts/fetch_targets.sh
+      - name: Check results are reproducible
+        run: uv run python eval/run_eval.py --check
