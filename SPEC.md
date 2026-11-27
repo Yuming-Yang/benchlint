@@ -114,15 +114,19 @@ Non-goals:
 
 ## 7. Acceptance criteria
 
-- [ ] `uv run benchlint scan targets/tau-bench --domain airline` runs in under 30 s and needs no network or API keys.
-- [ ] On τ-bench @ `59a200c` it reproduces ABC's airline do-nothing rate exactly (19/50), or explains every mismatch task by task.
-- [ ] It reports the HAL few-shot leak with the overlapping few-shot line numbers as evidence.
-- [ ] Every §4 check has at least one positive and one negative unit test. Recall on planted defects is 100% for `proven` checks, with 0 false positives on clean fixture tasks.
-- [ ] Class-A recall on τ² v0.2.0 and the v1.0.0 residual list are produced by one command and written to `results/`.
-- [ ] Each re-implemented grader function cites the upstream file:line it mirrors.
-- [ ] CI (ruff check, ruff format --check, pytest) is green. A separate CI job fetches the pinned targets and checks that the README numbers still reproduce.
-- [ ] README: one-line problem, demo command, results with numbers, design trade-offs, Limitations. DECISIONS.md is written. A clean clone reproduces everything by following the README.
-- [ ] Upstream issue drafts, if any, separate *confirmed* (proven from code and data) from *suspected*. None are filed.
+Status as of 2026-11-27 (milestone 4).
+
+- [x] `uv run benchlint scan targets/tau-bench --domain airline` runs in under 30 s with no network or API keys. Measured: 0.35 s.
+- [x] On τ-bench @ `59a200c` it reproduces ABC's airline do-nothing rate exactly: 19/50.
+- [x] It reports the HAL few-shot leak with the few-shot line numbers as evidence.
+- [x] Every §4 check has at least one positive and one negative unit test. Planted-defect recall is 100% (39/39), with 0 false positives on 46 clean tasks.
+- [x] Class-A recall on τ² v0.2.0 (4/5) and the v1.0.0 residual list come from one command (`eval/run_eval.py`) and are written to `results/`.
+- [x] Each re-implemented grader function cites the upstream file:line it mirrors (`src/benchlint/graders.py`).
+- [x] CI (ruff check, ruff format --check, pytest) is green, and the `reproduce` job fetches the pinned targets and checks `results/`.
+- [x] README (one-line problem, demo, results, trade-offs, Limitations) and DECISIONS.md are written. A clean clone reproduces everything by following the README (checked before merging milestone 4).
+- [x] Upstream drafts separate confirmed from suspected claims. None is filed.
+
+Not met as planned: the retail do-nothing rate is a lower bound (5/115 vs ABC's ~7/115). It is explained in part (D1, README Limitations).
 
 ## 8. Decisions that need the author
 
