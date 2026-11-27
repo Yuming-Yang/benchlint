@@ -1,0 +1,87 @@
+# Decisions
+
+Key design decisions and the alternatives that were rejected, in the order they were made.
+
+## D1. Read benchmarks as data; never run their code
+
+**Decision.** Loaders parse task files (`ast` for τ-bench's Python, `json` for τ²) and tool sources. The grader rules benchlint needs are re-implemented in `benchlint.graders`, each citing the upstream lines it mirrors.
+
+**Why.** A linter meant for CI should not import a benchmark's model clients, simulators or tool code. Most degenerate-agent questions also do not need execution: a trajectory without tool calls leaves the database at its initial state.
+
+**Cost.** Anything that depends on executing gold actions is reported as a lower bound or as `undetermined`. Examples: does a gold write error, and does a DB hash treat `250` and `250.0` differently?
+
+**Rejected: a replay mode.** It would run the target's own tools and `calculate_reward()` with a non-LLM user. It would turn the lower bounds into exact values and was approved in principle, but it could not be run in the development environment, so it is not part of v1.
+
+## D2. Standard library only
+
+The tool must install wherever a benchmark's CI runs, next to whatever versions of pydantic or litellm the benchmark pins. Development dependencies (pytest, ruff) are separate.
+
+## D3. Freeze the known-defect labels before writing detectors
+
+`eval/known_defects.toml` was committed before any detector. Each τ² v1.0.0 CHANGELOG fix was classed A, B or C from its text alone, with the expected check named for class A.
+
+**Why.** Recall measured against labels chosen after seeing the tool's output measures nothing.
+
+**Later additions.** These are marked as such in the file. The #384 lists (D11) were added after the detectors existed.
+
+## D4. SWE-bench is out of v1
+
+The checks that matter for SWE-bench (does FAIL_TO_PASS fail before the gold patch, do the tests reject valid alternatives) need the repository environments, which means Docker. A text-only check, such as gold-patch identifiers appearing in the problem statement, is possible future work.
+
+## D5. No separate `vacuous-task` or `answer-in-prompt` checks
+
+Both appeared in the first SPEC draft. In practice they are exactly the `null-pass` and `echo-pass` probe findings, so they would duplicate findings with different names.
+
+**Rejected.** Keeping both names for discoverability, which would double the finding counts.
+
+## D6. Tool write inference errs toward "write"
+
+For τ-bench v1 an AST taint pass marks a tool as writing if anything reachable from `data` is assigned, deleted or mutated. A copy of tainted data stays tainted. Misclassifying a reader as a writer can only lower degenerate-agent pass counts, so benchlint's counts stay lower bounds.
+
+**Validation.** On every tool the two versions share, the inferred kinds agree with τ²'s hand-written `@is_tool` decorators. The only exceptions are tools that ignore `data` (generic vs read), which do not change any result.
+
+**Bug found while doing so.** The first version treated a dict comprehension over flight data as an alias and misclassified `search_onestop_flight` as a writer.
+
+## D7. Few-shot leakage is a relative test
+
+**Decision.** A demonstration is attributed to a test task when:
+- its user turns are closer, by content-word Jaccard, to that task's instruction than to any other task;
+- the task's user id appears in it;
+- no train or dev task is as close.
+
+**Rejected: shared entity ids alone.** τ-bench retail demonstrations often contain a tool output listing every product, and the same customers appear in train and test, so id overlap flagged almost every task.
+
+**Caveat.** This rule was designed after looking at τ-bench's few-shot data, so the HAL row in the results is development evidence, not a held-out test.
+
+## D8. `dangling-id` exclusions
+
+Two kinds of ids are skipped:
+- ids quoted in the instruction. τ² retail 46–47 deliberately have the user give a wrong order id first.
+- ids used after an earlier gold write, which may have created them.
+
+A dangling id in a read action is a warning: the gold trajectory contains a failed lookup but the grade is unaffected. In a write action it is an error.
+
+## D9. `ungraded-criteria` severity
+
+An unmatched `communicate_info` is downgraded to `info` only when the task also has non-empty `nl_assertions` in its basis, so that an LLM judge could cover it.
+
+**History.** The first version downgraded whenever `NL_ASSERTION` was in the basis. But τ² scores an empty assertion list as 1.0, so in that case nothing checks the deliverable. This was fixed after reading tau2-bench#384, and the fix does not affect the null-agent probe compared with that issue.
+
+## D10. Reject τ² domains with `initial_state`
+
+Telecom and mock tasks start from a modified database. Treating them as starting from `db.json` produced false `duplicate-task` and `dangling-id` findings on the first run, so those domains are rejected rather than mis-modelled.
+
+## D11. Use an independent audit as an external check
+
+tau2-bench#384 lists, by hand, the tasks a do-nothing agent passes. benchlint's null-agent sets on τ² HEAD match it exactly (23/23 airline, 6/6 retail). The lists were read after the detectors were written. The comparison is recorded as external evidence, not as part of the frozen labels.
+
+## D12. Do not duplicate upstream issues
+
+Before drafting, the upstream trackers were searched. Findings already reported (tau2-bench#89, #384, #499, tau-bench#12) are listed, not re-drafted. Drafts mark each claim confirmed or suspected, and none is filed without the author's decision.
+
+## D13. Degenerate-agent design
+
+- The random agent draws numbers from the benchmark's own database rather than uniformly at random. Agents quote numbers they have seen, so database numbers are the realistic source of accidental matches.
+- Echo, spam and random findings are suppressed on tasks the null agent already passes, since the null pass already explains them.
+- Severities: null and echo passes are errors, spam passes are warnings, random passes are warnings when at least half the seeds pass and info otherwise.
+- Whether a null pass on an intended-refusal task is a defect is a judgement. ABC and #384 say yes; a maintainer may disagree.
