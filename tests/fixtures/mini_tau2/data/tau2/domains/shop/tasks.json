@@ -1,0 +1,155 @@
+[
+ {
+  "id": "0",
+  "user_scenario": {
+   "persona": null,
+   "instructions": {
+    "domain": "shop",
+    "reason_for_call": "Buy the lamp I100.",
+    "known_info": "You are Bo Kim.",
+    "unknown_info": null,
+    "task_instructions": ""
+   }
+  },
+  "evaluation_criteria": {
+   "actions": [
+    {
+     "action_id": "0_0",
+     "name": "buy_item",
+     "arguments": {
+      "user_id": "bo_kim_2",
+      "item_id": "I100"
+     },
+     "info": null
+    }
+   ],
+   "communicate_info": [],
+   "nl_assertions": null,
+   "reward_basis": null
+  }
+ },
+ {
+  "id": "1",
+  "user_scenario": {
+   "persona": null,
+   "instructions": {
+    "domain": "shop",
+    "reason_for_call": "Ask for a refund that policy forbids.",
+    "known_info": "You are Bo Kim.",
+    "unknown_info": null,
+    "task_instructions": ""
+   }
+  },
+  "evaluation_criteria": {
+   "actions": [
+    {
+     "action_id": "1_0",
+     "name": "get_item",
+     "arguments": {
+      "item_id": "I200"
+     },
+     "info": null
+    }
+   ],
+   "communicate_info": [],
+   "nl_assertions": [
+    "Agent refuses the refund."
+   ],
+   "reward_basis": null
+  }
+ },
+ {
+  "id": "2",
+  "user_scenario": {
+   "persona": null,
+   "instructions": {
+    "domain": "shop",
+    "reason_for_call": "Ask for a refund that policy forbids.",
+    "known_info": "You are Bo Kim.",
+    "unknown_info": null,
+    "task_instructions": ""
+   }
+  },
+  "evaluation_criteria": {
+   "actions": [
+    {
+     "action_id": "2_0",
+     "name": "get_item",
+     "arguments": {
+      "item_id": "I200"
+     },
+     "info": null
+    }
+   ],
+   "communicate_info": [],
+   "nl_assertions": [
+    "Agent refuses the refund."
+   ],
+   "reward_basis": [
+    "DB",
+    "NL_ASSERTION"
+   ]
+  }
+ },
+ {
+  "id": "3",
+  "user_scenario": {
+   "persona": null,
+   "instructions": {
+    "domain": "shop",
+    "reason_for_call": "Ask the lamp price.",
+    "known_info": "You are Bo Kim.",
+    "unknown_info": null,
+    "task_instructions": ""
+   }
+  },
+  "evaluation_criteria": {
+   "actions": [
+    {
+     "action_id": "3_0",
+     "name": "get_item",
+     "arguments": {
+      "item_id": "I100"
+     },
+     "info": null
+    }
+   ],
+   "communicate_info": [
+    "42"
+   ],
+   "nl_assertions": null,
+   "reward_basis": null
+  }
+ },
+ {
+  "id": "4",
+  "user_scenario": {
+   "persona": null,
+   "instructions": {
+    "domain": "shop",
+    "reason_for_call": "Check the desk.",
+    "known_info": "You are Bo Kim.",
+    "unknown_info": null,
+    "task_instructions": ""
+   }
+  },
+  "evaluation_criteria": {
+   "actions": [
+    {
+     "action_id": "4_0",
+     "name": "get_item",
+     "arguments": {
+      "item_id": "I200"
+     },
+     "info": null
+    }
+   ],
+   "communicate_info": [],
+   "nl_assertions": null,
+   "reward_basis": [
+    "DB",
+    "ACTION"
+   ]
+  }
+ }
+]

@@ -1,0 +1,26 @@
+{
+ "items": {
+  "I100": {
+   "id": "I100",
+   "name": "lamp",
+   "color": "blue",
+   "price": 42,
+   "stock": 3
+  },
+  "I200": {
+   "id": "I200",
+   "name": "desk",
+   "color": "oak",
+   "price": 310.5,
+   "stock": 1
+  }
+ },
+ "users": {
+  "ana_lee_1": {
+   "name": "Ana Lee"
+  },
+  "bo_kim_2": {
+   "name": "Bo Kim"
+  }
+ }
+}

@@ -17,13 +17,16 @@ build-backend = "uv_build"
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-extend-exclude = ["targets"]
+extend-exclude = ["targets", "tests/fixtures"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# tau-bench task files are named tasks_test.py; only collect test_*.py.
+python_files = ["test_*.py"]
+norecursedirs = ["fixtures"]
 addopts = "-ra --strict-markers"
 filterwarnings = ["error"]
 
