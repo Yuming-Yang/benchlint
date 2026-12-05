@@ -100,7 +100,7 @@ It misses the date-of-birth fix (airline 35).
 
 **4. Planted defects.** A synthetic benchmark plants three defects for each of the 13 checks among 46 clean tasks. benchlint finds 39/39, and 0 clean tasks have any finding.
 
-The full tables, including findings that remain on τ²-bench HEAD, are in [`results/eval.md`](results/eval.md).
+The full tables, including findings that remain on the pinned τ²-bench commit, are in [`results/eval.md`](results/eval.md).
 
 ## How it works
 
