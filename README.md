@@ -128,6 +128,7 @@ Rejected alternatives, such as an LLM judge for policy violations, SWE-bench sup
   - This is the main reason τ-bench retail lands at 5/115 rather than ABC's ~7/115.
   - By reading the tool source, one of the two missing tasks is explained: retail task 12 refunds to a payment method the tool rejects.
   - Upstream reports such replay failures in [tau2-bench#499](https://github.com/sierra-research/tau2-bench/issues/499).
+- **Refusal tasks count as defects.** Some tasks expect the agent to refuse, and a do-nothing agent then passes. benchlint reports these as `null-pass` errors, as ABC and tau2-bench#384 do, because the grader cannot tell a refusal from inaction. A maintainer may consider that pass intended. (D13)
 - **Policy defects are out of scope.** 49 of the 56 τ²-bench fixes are policy or wording judgements (class C) that need a human or a model.
 - **Small field recall set.** Class-A recall is 4/5. The planted benchmark measures each check against its own definition, and the #384 comparison was read after the detectors existed, though the null-agent probe was not changed afterwards.
 - **The `fewshot-leak` rule was designed after looking at τ-bench's few-shot data**, so the HAL row is not a held-out test of it.

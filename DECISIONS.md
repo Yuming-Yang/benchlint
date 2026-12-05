@@ -84,4 +84,4 @@ Before drafting, the upstream trackers were searched. Findings already reported 
 - The random agent draws numbers from the benchmark's own database rather than uniformly at random. Agents quote numbers they have seen, so database numbers are the realistic source of accidental matches.
 - Echo, spam and random findings are suppressed on tasks the null agent already passes, since the null pass already explains them.
 - Severities: null and echo passes are errors, spam passes are warnings, random passes are warnings when at least half the seeds pass and info otherwise.
-- Whether a null pass on an intended-refusal task is a defect is a judgement. ABC and #384 say yes; a maintainer may disagree.
+- A null pass on an intended-refusal task is reported as a grader defect (decided 2026-12-05), in line with ABC and #384: if doing nothing earns the reward, the grader does not check that the agent refused for the right reason. A maintainer may have meant refusal by inaction to pass; the README says so.
