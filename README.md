@@ -93,14 +93,14 @@ On v0.2.0, benchlint catches **4 of the 5** class-A fixes, and all 4 findings di
 
 It misses the date-of-birth fix (airline 35).
 
-**3. Agreement with an independent audit.** [tau2-bench#384](https://github.com/sierra-research/tau2-bench/issues/384) lists by hand the tasks that a do-nothing agent passes on τ²-bench. On the current τ²-bench commit, benchlint's null agent passes exactly those tasks:
+**3. Agreement with an independent audit.** [tau2-bench#384](https://github.com/sierra-research/tau2-bench/issues/384) lists by hand the tasks that a do-nothing agent passes on τ²-bench. On the τ²-bench commit pinned in `scripts/fetch_targets.sh` (`768f3d8`), benchlint's null agent passes exactly those tasks:
 - airline: 23 of 23;
 - retail: 6 of 6;
 - no tasks outside the list.
 
 **4. Planted defects.** A synthetic benchmark plants three defects for each of the 13 checks among 46 clean tasks. benchlint finds 39/39, and 0 clean tasks have any finding.
 
-The full tables, including findings that remain on τ²-bench HEAD, are in [`results/eval.md`](results/eval.md).
+The full tables, including findings that remain on the pinned τ²-bench commit, are in [`results/eval.md`](results/eval.md).
 
 ## How it works
 
