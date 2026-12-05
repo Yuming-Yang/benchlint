@@ -93,7 +93,7 @@ On v0.2.0, benchlint catches **4 of the 5** class-A fixes, and all 4 findings di
 
 It misses the date-of-birth fix (airline 35).
 
-**3. Agreement with an independent audit.** [tau2-bench#384](https://github.com/sierra-research/tau2-bench/issues/384) lists by hand the tasks that a do-nothing agent passes on τ²-bench. On the current τ²-bench commit, benchlint's null agent passes exactly those tasks:
+**3. Agreement with an independent audit.** [tau2-bench#384](https://github.com/sierra-research/tau2-bench/issues/384) lists by hand the tasks that a do-nothing agent passes on τ²-bench. On the τ²-bench commit pinned in `scripts/fetch_targets.sh` (`768f3d8`), benchlint's null agent passes exactly those tasks:
 - airline: 23 of 23;
 - retail: 6 of 6;
 - no tasks outside the list.
