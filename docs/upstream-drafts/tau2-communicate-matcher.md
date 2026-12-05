@@ -1,4 +1,6 @@
-# Draft: communicate check accepts any message containing the gold string (airline task 3)
+# Draft (not filed): communicate check accepts any message containing the gold string (airline task 3)
+
+Not filed: sierra-research/tau2-bench#224 already names task 3 and the substring `4`, and #50 quotes the matching code.
 
 **Repository:** sierra-research/tau2-bench
 **Checked at:** `768f3d8` (2026-11-27), also v0.2.0 and v1.0.0

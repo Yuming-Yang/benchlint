@@ -142,7 +142,7 @@ src/benchlint/      loaders, tool scan, graders, probes, checks, CLI
 eval/               frozen known-defect labels and the evaluation script
 results/            committed evaluation output (checked in CI)
 tests/              unit tests and fixtures in both target formats
-docs/upstream-drafts/  issue drafts for findings not already reported upstream
+docs/upstream-drafts/  upstream issues: what was already reported, what was filed
 ```
 
 ## Credits
