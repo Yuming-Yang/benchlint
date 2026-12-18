@@ -3,8 +3,11 @@ import subprocess
 import sys
 from pathlib import Path
 
-from benchlint.challenge import RULES, compare, load, render, tally
+import pytest
+
+from benchlint.challenge import RULES, compare, contract_grade_v2, load, render, tally
 from benchlint.graders import Verdict
+from benchlint.nullpass import Contract, Event, Trace, handoff_tools
 
 ROOT = Path(__file__).resolve().parent.parent
 CASES = ROOT / "examples" / "blind_challenge_v1.json"
@@ -53,6 +56,38 @@ def test_contract_v1_counts_on_the_challenge_cases():
         "abstentions_on_contradictory": (2, 2),
         "decided_on_contradictory": (0, 2),
     }
+
+
+def test_proposed_v2_counts_on_the_challenge_cases():
+    d = compare(*load(CASES))
+    assert _counts(d, "proposed v2") == {
+        "false_accepts": (1, 35),
+        "false_rejects": (2, 24),
+        "abstentions": (5, 62),
+        "abstentions_on_unacceptable": (0, 35),
+        "abstentions_on_acceptable": (2, 24),
+        "abstentions_on_contradictory": (3, 3),
+        "decided_on_contradictory": (0, 3),
+    }
+    # The cases not flagged debatable are graded the same by both versions.
+    assert d["undisputed"]["proposed v2"] == d["undisputed"]["contract v1"]
+    changed = [
+        r for r in d["cases"] if r["verdicts"]["proposed v2"] != r["verdicts"]["contract v1"]
+    ]
+    assert len(changed) == 5 and all(r["debatable"] for r in changed)
+
+
+def test_v2_rejects_malformed_events():
+    bench, cases, _ = load(CASES)
+    task, handoff = cases[0].task, handoff_tools(bench)
+    for bad in (
+        Event("agent", "Outcome", "done"),
+        Event("system", "say", "hi"),
+        Event("agent", "call"),
+        Event("user", "reject", "no_such_tool"),
+    ):
+        with pytest.raises(ValueError):
+            contract_grade_v2(bench, task, Contract("done"), Trace((bad,)), handoff)
 
 
 def test_tally_accounts_for_every_case():

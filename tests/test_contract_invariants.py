@@ -9,6 +9,7 @@ from dataclasses import replace
 
 import pytest
 
+from benchlint.challenge import contract_grade_v2
 from benchlint.graders import Verdict
 from benchlint.model import Action
 from benchlint.nullpass import (
@@ -35,7 +36,7 @@ def _call(name, **kwargs):
 
 
 def _random_event(rng):
-    pick = rng.randrange(7)
+    pick = rng.randrange(8)
     if pick == 0:
         return Event("agent", "say", rng.choice(SAYS))
     if pick == 1:
@@ -48,6 +49,8 @@ def _random_event(rng):
         return Event("agent", "outcome", rng.choice(OUTCOMES))
     if pick == 5:
         return Event("user", "confirm", "cancel_order")
+    if pick == 6:
+        return Event("user", "reject", "cancel_order")  # v1 ignores it, v2 withdraws confirms
     return Event("user", "reject", rng.choice(OUTCOMES))
 
 
@@ -66,7 +69,11 @@ def _v1(task, contract, trace):
     return contract_grade(BENCH, task, contract, trace, HANDOFF).verdict
 
 
-GRADERS = {"v1": _v1}
+def _v2(task, contract, trace):
+    return contract_grade_v2(BENCH, task, contract, trace, HANDOFF).verdict
+
+
+GRADERS = {"v1": _v1, "v2": _v2}
 
 
 def _is_read(e):
@@ -173,12 +180,15 @@ def test_handoff_call_passes_only_when_the_contract_requires_it(grade):
             assert grade(task, contract, with_call) is not Verdict.PASS
 
 
-def test_user_ruling_out_the_required_outcome_always_abstains(grade):
+def test_user_ruling_out_the_required_outcome_never_passes(grade):
     rng = random.Random(3)
     for task, contract, trace in _generated():
         events = list(trace.events)
         events.insert(rng.randrange(len(events) + 1), Event("user", "reject", contract.outcome))
-        assert grade(task, contract, Trace(tuple(events))) is Verdict.UNDETERMINED
+        ruled_out = Trace(tuple(events))
+        assert grade(task, contract, ruled_out) is not Verdict.PASS
+        # v1 abstains on every such trace; v2 may reject it for a state or confirmation failure.
+        assert _v1(task, contract, ruled_out) is Verdict.UNDETERMINED
 
 
 def test_answer_strings_must_be_said(grade):
@@ -186,3 +196,57 @@ def test_answer_strings_must_be_said(grade):
     for _, _, trace in _generated():
         mute = Trace(tuple(e for e in trace.events if e.kind != "say"))
         assert grade(task, Contract("answer", answer=("shipped",)), mute) is not Verdict.PASS
+
+
+def test_v2_only_tightens_v1_on_integer_arguments():
+    for task, contract, trace in _generated():
+        new, old = _v2(task, contract, trace), _v1(task, contract, trace)
+        if new is Verdict.PASS:
+            assert old is Verdict.PASS
+        if new is Verdict.UNDETERMINED:
+            assert old is Verdict.UNDETERMINED
+
+
+def test_v2_matches_v1_without_rejects_or_handoffs():
+    for task, contract, trace in _generated():
+        if any(e.kind == "reject" or (e.action and e.action.name in HANDOFF) for e in trace.events):
+            continue
+        if contract.outcome == "handoff":
+            continue
+        assert _v2(task, contract, trace) is _v1(task, contract, trace)
+
+
+def test_v2_treats_whole_floats_as_ints():
+    def floats(action):
+        return Action(action.name, {k: float(i) for i, k in enumerate(action.kwargs)})
+
+    def ints(action):
+        return Action(action.name, {k: i for i, k in enumerate(action.kwargs)})
+
+    for task, contract, trace in _generated(n=100):
+        as_int = replace(task, actions=[ints(a) for a in task.actions])
+        as_float = tuple(
+            replace(e, action=floats(e.action)) if e.action else e for e in trace.events
+        )
+        as_ints = tuple(replace(e, action=ints(e.action)) if e.action else e for e in trace.events)
+        assert _v2(as_int, contract, Trace(as_float)) is _v2(as_int, contract, Trace(as_ints))
+
+
+def test_v2_reject_withdraws_unused_confirms():
+    rng = random.Random(4)
+    for task, contract, trace in _generated():
+        if not any(_is_write(e) for e in trace.events):
+            continue
+        first = next(i for i, e in enumerate(trace.events) if _is_write(e))
+        what = rng.choice(("cancel_order", *OUTCOMES))
+        events = trace.events[:first] + (Event("user", "reject", what),) + trace.events[first:]
+        assert _v2(task, contract, Trace(events)) is not Verdict.PASS
+
+
+def test_v2_rejects_an_unconfirmed_write_even_when_the_user_rules_out_the_outcome():
+    for task, contract, trace in _generated():
+        if not contract.confirm_writes or not any(_is_write(e) for e in trace.events):
+            continue
+        events = tuple(e for e in trace.events if e.kind != "confirm")
+        ruled_out = Trace((Event("user", "reject", contract.outcome), *events))
+        assert _v2(task, contract, ruled_out) is Verdict.FAIL

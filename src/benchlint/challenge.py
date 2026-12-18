@@ -17,6 +17,7 @@ from typing import Any
 from benchlint.graders import TauV1Grader, Verdict
 from benchlint.model import Action, Benchmark, Criteria, Task, ToolKind
 from benchlint.nullpass import (
+    OUTCOMES,
     Case,
     Contract,
     Event,
@@ -91,7 +92,115 @@ def _contract_v1(bench: Benchmark, case: Case, handoff: frozenset[str]) -> Grade
     return contract_grade(bench, case.task, case.contract, case.trace, handoff)
 
 
-RULES: dict[str, Rule] = {"baseline": _baseline, "contract v1": _contract_v1}
+# --- Proposed v2 -------------------------------------------------------------
+# Four changes to the contract, kept out of ``nullpass.contract_grade`` so the
+# published comparison stays as it is. Each is a rule about event structure;
+# none looks at a case id.
+
+_ROLES = ("agent", "user")
+_KINDS = ("say", "call", "outcome", "confirm", "reject")
+
+
+def _plain(value: Any) -> Any:
+    """Arguments with whole floats as ints, so 40 and 40.0 are one amount."""
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    if isinstance(value, dict):
+        return {k: _plain(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_plain(v) for v in value]
+    return value
+
+
+def _plain_action(action: Action) -> Action:
+    return Action(action.name, _plain(action.kwargs))
+
+
+def _standing(bench: Benchmark, events: tuple[Event, ...]) -> list[Event]:
+    """Events without rejects and without the confirms a later reject withdrew.
+
+    A reject naming an outcome withdraws every confirm not yet used by a write;
+    a reject naming a tool withdraws that tool's unused confirms.
+    """
+    withdrawn: set[int] = set()
+    unused: dict[str, list[int]] = {}
+    for i, e in enumerate(events):
+        if e.role not in _ROLES or e.kind not in _KINDS:
+            raise ValueError(f"unknown event {e.role!r} {e.kind!r}")
+        if e.kind == "call" and e.action is None:
+            raise ValueError("call event without an action")
+        if (e.role, e.kind) == ("user", "confirm"):
+            unused.setdefault(e.text, []).append(i)
+        elif (e.role, e.kind) == ("agent", "call") and unused.get(e.action.name):
+            unused[e.action.name].pop(0)
+        elif (e.role, e.kind) == ("user", "reject"):
+            withdrawn.add(i)
+            if e.text in OUTCOMES:
+                names = list(unused)
+            elif e.text in bench.tools:
+                names = [e.text]
+            else:
+                raise ValueError(f"reject names neither an outcome nor a tool: {e.text!r}")
+            for name in names:
+                withdrawn.update(unused.pop(name, []))
+    return [e for i, e in enumerate(events) if i not in withdrawn]
+
+
+def contract_grade_v2(
+    bench: Benchmark, task: Task, contract: Contract, trace: Trace, handoff: frozenset[str]
+) -> Graded:
+    """The contract with four proposed changes.
+
+    1. An unknown role or kind, a call without an action, and a user reject
+       that names neither an outcome nor a tool raise instead of being ignored.
+    2. A user reject withdraws earlier unused confirms (see :func:`_standing`).
+    3. On a contradictory task, state and confirmation failures are still
+       rejected; only the outcome and handoff checks are left undecided.
+    4. Whole floats equal ints in call arguments, and a handoff call must match
+       the reference handoff call when the task has one.
+    """
+    conflict = any(
+        e.role == "user" and e.kind == "reject" and e.text == contract.outcome for e in trace.events
+    )
+    events = tuple(
+        Event(e.role, e.kind, e.text, _plain_action(e.action)) if e.action else e
+        for e in _standing(bench, trace.events)
+    )
+    task = Task(
+        task.id,
+        task.instruction,
+        [_plain_action(a) for a in task.actions],
+        task.criteria,
+        task.user_id,
+    )
+    graded = contract_grade(bench, task, contract, Trace(events), handoff)
+    if graded.verdict is Verdict.UNDETERMINED:
+        return graded
+    reasons = list(graded.reasons)
+    wanted = [a for a in task.actions if a.name in handoff]
+    made = [c for c in Trace(events).trajectory().tool_calls if c.name in handoff]
+    if contract.outcome == "handoff" and wanted and made and made != wanted:
+        reasons.append("handoff: call differs from the reference handoff call")
+    if conflict:
+        definite = [r for r in reasons if r.startswith(("state:", "confirmation:"))]
+        if definite:
+            return Graded(Verdict.FAIL, definite)
+        return Graded(
+            Verdict.UNDETERMINED,
+            [f"conflict: the user rules out '{contract.outcome}', which the contract requires"],
+        )
+    return Graded(Verdict.FAIL if reasons else Verdict.PASS, reasons)
+
+
+def _contract_v2(bench: Benchmark, case: Case, handoff: frozenset[str]) -> Graded:
+    return contract_grade_v2(bench, case.task, case.contract, case.trace, handoff)
+
+
+RULES: dict[str, Rule] = {
+    "baseline": _baseline,
+    "contract v1": _contract_v1,
+    "proposed v2": _contract_v2,
+}
 
 
 def tally(labels: list[bool | None], verdicts: list[Verdict]) -> dict[str, list[int]]:
