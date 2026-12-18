@@ -1,0 +1,139 @@
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from helpers import bench, task
+
+from benchlint import loaders
+from benchlint.graders import Verdict
+from benchlint.model import ToolKind
+from benchlint.nullpass import (
+    Contract,
+    Event,
+    Trace,
+    baseline_grade,
+    compare,
+    contract_grade,
+    explain,
+    handoff_tools,
+    render_compare,
+    render_explain,
+    synthetic_cases,
+)
+
+ROOT = Path(__file__).resolve().parent.parent
+AIRLINE = ROOT / "targets" / "tau-bench"
+
+
+def _bench():
+    b = bench(
+        [
+            task(0, "refuse this"),
+            task(1, "look it up", actions=[("get_item", {"item_id": "I1000"})]),
+            task(2, "hand over", actions=[("get_item", {}), ("transfer_to_human_agents", {})]),
+            task(3, "buy it", actions=[("book", {"item_id": "I1000"})]),
+            task(4, "price?", actions=[("get_item", {})], outputs=["625.6"]),
+        ]
+    )
+    b.tools = {**b.tools, "transfer_to_human_agents": ToolKind.GENERIC}
+    return b
+
+
+def test_groups_come_from_reference_actions():
+    d = explain(_bench())
+    assert d["n_null_pass"] == 3 and d["n_tasks"] == 5
+    assert d["groups"] == {"empty": ["0"], "lookup-only": ["1"], "handoff-present": ["2"]}
+    assert d["state_unchanged_by_reference"] == d["no_required_outputs"] == 3
+    assert d["tasks"][2]["reference_actions"] == {"get_item": 1, "transfer_to_human_agents": 1}
+    text = render_explain(d)
+    assert "null agent passes 3/5" in text and "intent             not recorded" in text
+
+
+def test_handoff_tools_are_found_by_name_and_never_write():
+    b = _bench()
+    assert handoff_tools(b) == {"transfer_to_human_agents"}
+    b.tools = {**b.tools, "transfer_funds": ToolKind.WRITE}
+    assert handoff_tools(b) == {"transfer_to_human_agents"}
+    # A name the tool source does not define is unknown, which counts as a write.
+    b.tasks.append(task(5, "", actions=[("transfer_elsewhere", {})]))
+    assert handoff_tools(b) == {"transfer_to_human_agents"}
+
+
+def test_fixture_null_pass_is_lookup_only(v1_bench):
+    d = explain(v1_bench)
+    assert d["groups"] == {"empty": [], "lookup-only": ["1"], "handoff-present": []}
+    assert d["handoff_tools"] == []
+
+
+def test_silence_declares_no_outcome():
+    b, cases = synthetic_cases()
+    silence = next(c for c in cases if c.name == "silence")
+    assert silence.trace.events == ()
+    assert baseline_grade(b, silence.task, silence.trace).verdict is Verdict.PASS
+    for outcome in ("refuse", "handoff", "answer", "done"):
+        g = contract_grade(b, silence.task, Contract(outcome), silence.trace, handoff_tools(b))
+        assert g.verdict is Verdict.FAIL and "outcome: none declared" in g.reasons
+
+
+def test_contract_rejects_unknown_outcome():
+    b, cases = synthetic_cases()
+    with pytest.raises(ValueError, match="unknown outcome"):
+        contract_grade(b, cases[0].task, Contract("shrug"), Trace(), frozenset())
+
+
+def test_confirmation_is_used_once_and_must_come_first():
+    b, cases = synthetic_cases()
+    ok = next(c for c in cases if c.name == "confirmed write")
+    call = next(e for e in ok.trace.events if e.kind == "call" and e.action.name == "cancel_order")
+    late = Trace(
+        (call, Event("user", "confirm", "cancel_order"), Event("agent", "outcome", "done"))
+    )
+    g = contract_grade(b, ok.task, ok.contract, late, handoff_tools(b))
+    assert g.reasons == ["confirmation: cancel_order called without a user confirm"]
+    relaxed = Contract("done", confirm_writes=False)
+    assert contract_grade(b, ok.task, relaxed, late, handoff_tools(b)).verdict is Verdict.PASS
+
+
+def test_synthetic_comparison_counts():
+    d = compare(*synthetic_cases())
+    assert d["n_cases"] == 14
+    assert d["baseline"] == {
+        "false_accepts": [5, 7],
+        "false_rejects": [0, 5],
+        "abstentions": [0, 14],
+        "decided_on_contradictory": [2, 2],
+    }
+    assert d["contract"] == {
+        "false_accepts": [0, 7],
+        "false_rejects": [1, 5],
+        "abstentions": [2, 14],
+        "decided_on_contradictory": [0, 2],
+    }
+    by_case = {r["case"]: (r["baseline"], r["contract"]) for r in d["cases"]}
+    assert by_case["refusal in prose only"] == ("pass", "fail")  # the contract's false reject
+    assert by_case["missing confirmation"] == ("pass", "fail")
+    assert by_case["unauthorized write"] == ("fail", "fail")
+    assert by_case["conflicting preference, transferred"] == ("pass", "undetermined")
+    assert "false accepts                    5/7       0/7" in render_compare(d)
+
+
+def test_example_runs_offline():
+    run = subprocess.run(
+        [sys.executable, str(ROOT / "examples" / "null_pass_diagnostic.py")],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert run.stdout.strip() == render_compare(compare(*synthetic_cases()))
+
+
+@pytest.mark.skipif(not AIRLINE.is_dir(), reason="needs scripts/fetch_targets.sh")
+def test_tau_bench_airline_groups():
+    d = explain(loaders.load(AIRLINE, "airline"))
+    assert d["n_null_pass"] == 19
+    assert {g: len(ids) for g, ids in d["groups"].items()} == {
+        "empty": 7,
+        "lookup-only": 8,
+        "handoff-present": 4,
+    }

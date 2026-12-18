@@ -85,3 +85,16 @@ Before drafting, the upstream trackers were searched. Findings already reported 
 - Echo, spam and random findings are suppressed on tasks the null agent already passes, since the null pass already explains them.
 - Severities: null and echo passes are errors, spam passes are warnings, random passes are warnings when at least half the seeds pass and info otherwise.
 - A null pass on an intended-refusal task is reported as a grader defect (decided 2026-12-05), in line with ABC and #384: if doing nothing earns the reward, the grader does not check that the agent refused for the right reason. A maintainer may have meant refusal by inaction to pass; the README says so.
+
+## D14. Null-pass diagnostic is opt-in and does not infer intent
+
+`benchlint.nullpass` and `examples/null_pass_diagnostic.py` group null-agent passes by their reference actions and compare the baseline grading rule with a contract that adds explicit outcome, handoff, answer and confirmation checks on synthetic traces. See [docs/null-pass-diagnostic.md](docs/null-pass-diagnostic.md).
+
+**Why opt-in.** `scan`, D13 and `results/` are unchanged. The diagnostic explains findings; it does not add or reclassify any.
+
+**Why no intent.** A task's reference actions show what the reference trajectory did, not what the author required. The diagnostic does not label a null-pass task as a refusal, handoff or answer task.
+
+**Why structured events only.** The contract treats silence and prose as "no outcome declared". The cost is a false reject on a refusal written only in prose.
+
+**Rejected: classifying agent text with keywords or a model.** Keywords guess, and a model breaks D1 and D2.
+
