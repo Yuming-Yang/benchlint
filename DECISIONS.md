@@ -98,3 +98,13 @@ Before drafting, the upstream trackers were searched. Findings already reported 
 
 **Rejected: classifying agent text with keywords or a model.** Keywords guess, and a model breaks D1 and D2.
 
+## D15. Contract revisions are proposed beside v1, not applied to it
+
+The contract of D14 was graded on 62 separately labelled synthetic cases. See [docs/contract-challenge.md](docs/contract-challenge.md).
+
+**Why v1 stays.** `nullpass.contract_grade`, the 14 traces and their counts are unchanged, so the v1 column on the new cases is the rule as it was when the cases were labelled. The revision is a separate function, `challenge.contract_grade_v2`.
+
+**Why v2 is only a proposal.** Its changes were written after seeing v1's results on the same cases, and every verdict it changes is on a case the labeller flagged as debatable. Adopting it, and deciding how rejects are ordered in time, is left to the author.
+
+**Why abstentions are counted per label.** An abstention on a clearly wrong trace is neither a false accept nor a false reject, so a pooled count hides it.
+
