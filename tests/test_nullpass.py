@@ -153,6 +153,27 @@ def test_write_without_required_read_fails():
     assert wrong.reasons == ["state: write calls differ from the reference writes", *missing]
 
 
+def test_repeated_and_generic_reference_actions():
+    # One call meets a reference read listed twice; a generic call is required like a read.
+    b, t = _tau2([READ, READ, WRITE])
+    assert baseline_grade(b, t, _trace(READ, WRITE)).verdict is Verdict.PASS
+    hand = ("transfer_to_human_agents", {})
+    b, t = _tau2([hand, WRITE])
+    b.tools = {**b.tools, "transfer_to_human_agents": ToolKind.GENERIC}
+    assert baseline_grade(b, t, _trace(hand, WRITE)).verdict is Verdict.PASS
+    assert baseline_grade(b, t, _trace(WRITE)).verdict is Verdict.FAIL
+
+
+def test_abstention_keeps_a_missing_read_as_a_failure():
+    t = task(0, actions=[READ, WRITE], basis=("DB", "ACTION", "NL_ASSERTION"), nl=["polite"])
+    b = bench([t], tau2=True)
+    assert baseline_grade(b, t, _trace(READ, WRITE)).verdict is Verdict.UNDETERMINED
+    assert baseline_grade(b, t, _trace(WRITE)).verdict is Verdict.FAIL
+    wrong = baseline_grade(b, t, _trace(READ, ("book", {"item_id": "I2000"})))
+    assert wrong.verdict is Verdict.UNDETERMINED
+    assert "state: write calls differ from the reference writes" in wrong.reasons
+
+
 def test_reads_are_graded_only_when_the_basis_names_actions():
     # tau-bench, and tau2 without ACTION in the basis, do not grade read calls.
     b, t = _tau2([READ, WRITE], basis=("DB", "COMMUNICATE"))

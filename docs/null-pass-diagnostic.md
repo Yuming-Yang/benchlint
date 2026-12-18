@@ -95,7 +95,9 @@ A tool call is a write when its tool may change the database, which includes a t
 - **No agent write call.** The trace goes to the benchmark's own grader unchanged.
 - **Agent write calls.** The agent's write calls must equal the reference write calls: same tools, same arguments, same order, nothing extra and nothing missing. The agent's read calls and the reference read actions then go to the benchmark's grader, together with the agent's messages.
 - **Required reads.** A reference read is required only when the task's reward basis names `ACTION`, as a τ²-bench task can. It is met by a call with the same tool name and the same arguments. One call meets it however often the reference repeats it, and extra read calls are ignored. τ-bench has no such criterion, so its reference reads stay ungraded.
-- **Order.** Only the order of write calls among themselves is graded. Whether a read comes before or after a write is not, in either rule, unless a task states it. The contract's confirmation check orders a user `confirm` event before a write, and nothing else.
+- **Order.** Only the order of write calls among themselves is graded. Whether a read comes before or after a write is not graded by either rule, and neither a task nor a contract has a field that could state such an order. The contract's confirmation check orders a user `confirm` event before a write, and nothing else.
+- **Reward basis.** The write comparison applies whenever the agent writes, whatever the reward basis names. It is stricter than a τ²-bench `ACTION` criterion alone, which would not look at order or at extra calls.
+- **Abstention.** When the benchmark's grader cannot decide the rest, for example because of natural-language assertions, a write mismatch is reported as a reason but the verdict is an abstention. A missing required read is a failure the grader can decide, so it stays a failure.
 
 ## Limitations
 
