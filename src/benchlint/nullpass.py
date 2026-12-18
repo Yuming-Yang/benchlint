@@ -185,10 +185,19 @@ def baseline_grade(bench: Benchmark, task: Task, trace: Trace) -> Graded:
     """State and output-string grading, as tau-bench does it.
 
     Without agent writes this is the benchmark's own grader. With agent
-    writes, the state criterion is decided by comparing the agent's write
-    calls with the reference write calls, in order. That stands in for the
-    database comparison under the assumption :mod:`benchlint.graders` already
-    makes for reference actions: every write call changes the state.
+    writes, the calls are split by tool kind:
+
+    - Write calls decide the state criterion. The agent's write calls must
+      equal the reference write calls, in order, with the same arguments.
+      That stands in for the database comparison under the assumption
+      :mod:`benchlint.graders` already makes for reference actions: every
+      write call changes the state. It also covers a tau2 ``ACTION`` basis
+      for the reference writes.
+    - Read and generic calls go to the benchmark's grader together with the
+      reference read and generic actions, so a tau2 ``ACTION`` basis still
+      requires each of them. tau-bench does not grade them.
+
+    The position of a read relative to a write is not graded.
     """
     traj = trace.trajectory()
     agent_writes = _writes(bench, traj.tool_calls)
@@ -198,12 +207,18 @@ def baseline_grade(bench: Benchmark, task: Task, trace: Trace) -> Graded:
     reasons = []
     if agent_writes != _writes(bench, task.actions):
         reasons.append("state: write calls differ from the reference writes")
-    reads_only = Trajectory(traj.messages, [])
-    no_write_task = Task(task.id, task.instruction, [], task.criteria, task.user_id)
-    rest = bench.grader.grade(bench, no_write_task, reads_only)
+
+    def reads(actions: list[Action]) -> list[Action]:
+        return [a for a in actions if not bench.tool_kind(a.name).may_write]
+
+    read_task = Task(task.id, task.instruction, reads(task.actions), task.criteria, task.user_id)
+    rest = bench.grader.grade(bench, read_task, Trajectory(traj.messages, reads(traj.tool_calls)))
     if rest.verdict is Verdict.UNDETERMINED:
         return Graded(Verdict.UNDETERMINED, reasons + rest.notes)
-    if rest.verdict is Verdict.FAIL:
+    failed = sorted(k for k, v in rest.components.items() if v is Verdict.FAIL)
+    if "ACTION" in failed:
+        reasons.append("actions: a required read call is missing")
+    if set(failed) - {"ACTION"}:
         reasons.append("outputs: a required string is missing")
     return Graded(Verdict.FAIL if reasons else Verdict.PASS, reasons)
 

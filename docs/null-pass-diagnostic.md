@@ -88,6 +88,15 @@ The comparison uses 14 traces on a made-up order desk, written for this reposito
 
 The contract's false reject is a refusal written in prose with no declared outcome. That is the price of not interpreting text.
 
+## Read and write calls in the baseline rule
+
+A tool call is a write when its tool may change the database, which includes a tool the tool source does not define. Every other call, lookup or generic, is a read here.
+
+- **No agent write call.** The trace goes to the benchmark's own grader unchanged.
+- **Agent write calls.** The agent's write calls must equal the reference write calls: same tools, same arguments, same order, nothing extra and nothing missing. The agent's read calls and the reference read actions then go to the benchmark's grader, together with the agent's messages.
+- **Required reads.** A reference read is required only when the task's reward basis names `ACTION`, as a τ²-bench task can. It is met by a call with the same tool name and the same arguments. One call meets it however often the reference repeats it, and extra read calls are ignored. τ-bench has no such criterion, so its reference reads stay ungraded.
+- **Order.** Only the order of write calls among themselves is graded. Whether a read comes before or after a write is not, in either rule, unless a task states it. The contract's confirmation check orders a user `confirm` event before a write, and nothing else.
+
 ## Limitations
 
 - The traces, labels and contract have one author, and each trace was written to exercise one rule. The counts show how the two rules differ on these cases. They are not an accuracy estimate for any benchmark or agent.
