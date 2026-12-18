@@ -24,6 +24,8 @@ Each of these is visible from task files and grader code alone.
 
 ## Demo
 
+Prerequisites: Python >=3.12 (tested on 3.12), [uv](https://docs.astral.sh/uv/), git, and bash (required by `scripts/fetch_targets.sh`).
+
 ```bash
 git clone https://github.com/Yuming-Yang/benchlint && cd benchlint
 uv sync
@@ -49,7 +51,9 @@ tau-bench / airline @ 59a200c6d575  (50 tasks)
       tau_bench/envs/airline/tasks_test.py:1145; gold '4'
 ```
 
-The command exits 1 because there are error-level findings. Other commands:
+`scripts/fetch_targets.sh` fetches the pinned upstream commits with git into `targets/`. It uses about 5.0 GB of disk and about 600 MB of peak RAM, and takes about 1 minute depending on the network. After that, the `scan`, `diff` and evaluation commands run fully offline.
+
+`benchlint scan` exits with code 1 when error-level findings are present, as it does here. This is by design, so that the command can gate CI. Other commands:
 
 ```bash
 uv run benchlint scan PATH --format json --output report.json   # or --format markdown
@@ -57,12 +61,20 @@ uv run benchlint scan PATH --fail-on warning                    # stricter CI ga
 uv run benchlint diff targets/tau2-v0.2.0 targets/tau2-v1.0.0   # what a release fixed and introduced
 ```
 
+The test suite needs no fetched targets and no network:
+
+```bash
+uv run pytest   # 53 tests, under 1 second
+```
+
 ### In a benchmark's CI
 
 ```yaml
 - uses: astral-sh/setup-uv@v6
-- run: uvx --from git+https://github.com/Yuming-Yang/benchlint benchlint scan . --fail-on error
+- run: uvx --from git+https://github.com/Yuming-Yang/benchlint@<commit> benchlint scan . --fail-on error
 ```
+
+Replace `<commit>` with the commit to pin, for example `f083920`. Without a pin, `uvx` installs whatever `main` is at the time of the run, so the checks applied to a benchmark can change between CI runs.
 
 ## Results
 
