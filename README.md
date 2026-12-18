@@ -64,7 +64,7 @@ uv run benchlint diff targets/tau2-v0.2.0 targets/tau2-v1.0.0   # what a release
 The test suite needs no fetched targets and no network:
 
 ```bash
-uv run pytest   # 53 tests, under 1 second
+uv run pytest   # 105 tests, under 2 seconds; 6 read the fetched targets and are skipped without them
 ```
 
 ### In a benchmark's CI
@@ -148,11 +148,30 @@ Rejected alternatives, such as an LLM judge for policy violations, SWE-bench sup
 - **Two formats.** Only τ-bench and τ²-bench airline and retail are supported. τ² domains with an `initial_state` (telecom, mock) are rejected rather than mis-modelled. Other benchmarks need a loader that returns `benchlint.model.Benchmark`.
 - **Heuristic checks need review.** `db-contradiction` also flags a new passenger who shares a saved passenger's date of birth. On τ-bench airline, task 9 is a real defect (fixed later in τ²), and task 43 is unconfirmed.
 
+## Opt-in diagnostic studies
+
+Three offline studies look more closely at findings the linter reports. Each is a script in `examples/` with a write-up in `docs/`. None is part of `benchlint scan`, none changes a rule or `results/`, and none calls a model. The two few-shot scripts check the SHA-256 of their labelled files before they run.
+
+| Study | Question | Run |
+| --- | --- | --- |
+| [Null-pass diagnostic](docs/null-pass-diagnostic.md) | Why does a do-nothing agent pass, and what would a stricter scoring contract cost? (D14) | [`examples/null_pass_diagnostic.py`](examples/null_pass_diagnostic.py) |
+| [Few-shot rule comparison](docs/fewshot-rule-comparison.md) | Where do benchlint's `fewshot-leak` rule (tau-bench#99) and the overlap rule of tau-bench#100 agree and differ? | [`examples/fewshot_rule_comparison.py`](examples/fewshot_rule_comparison.py) |
+| [Similarity-floor study](docs/fewshot-threshold-study.md) | Would a minimum similarity remove the false positives of either rule? It would not without losing leaks, so none was added. (D15) | [`examples/fewshot_threshold_study.py`](examples/fewshot_threshold_study.py) |
+
+```bash
+scripts/fetch_targets.sh
+uv run python examples/null_pass_diagnostic.py targets/tau-bench --domain airline
+uv run python examples/fewshot_rule_comparison.py
+uv run python examples/fewshot_threshold_study.py
+```
+
+The labelled cases behind the two few-shot studies (`eval/fewshot_challenge.jsonl`, `eval/fewshot_validation_oos.jsonl`) are synthetic, and their labels are **draft, pending review**: no second person has checked them.
+
 ## Repository
 
 ```
 src/benchlint/      loaders, tool scan, graders, probes, checks, CLI
-examples/           opt-in null-pass diagnostic
+examples/           opt-in diagnostic studies
 eval/               frozen known-defect labels and the evaluation script
 results/            committed evaluation output (checked in CI)
 tests/              unit tests and fixtures in both target formats
