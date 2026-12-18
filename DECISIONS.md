@@ -98,3 +98,14 @@ Before drafting, the upstream trackers were searched. Findings already reported 
 
 **Rejected: classifying agent text with keywords or a model.** Keywords guess, and a model breaks D1 and D2.
 
+## D15. No minimum-similarity floor in `fewshot-leak`
+
+**Decision.** `static.fewshot_leak` keeps the relative test of D7 and gets no absolute minimum similarity. See [docs/fewshot-threshold-study.md](docs/fewshot-threshold-study.md), reproduced by `examples/fewshot_threshold_study.py`.
+
+**Why it was considered.** The rule flags clean demonstrations that share a customer with a test task but ask for something else: 6 of 12 clean cases on the out-of-sample validation set, three of them same-customer cases.
+
+**Why not.** On that set, every floor of the pre-specified grid that removes a clean flag also loses a leak. The first step, 0.05, removes one clean flag and loses one of 13 leaks; halving the clean flags (0.10) loses 3; reaching one clean flag (0.12) loses 5. The leaks lost first are short or paraphrased user turns, which share few words with a long instruction. One same-customer clean case stays flagged at every floor below 0.20, where 2 of 13 leaks remain.
+
+**Cost.** The same-customer false positives stay. The finding reports its similarity, so low-similarity flags can be read by hand.
+
+**Limits.** The validation set is synthetic and has 28 cases, and its labels are draft, pending review. A floor relative to transcript length, or a margin over the closest other-split task, was not tested.
