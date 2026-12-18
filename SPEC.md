@@ -146,4 +146,4 @@ Not met as planned: the retail do-nothing rate is a lower bound (5/115 vs ABC's 
 
 ## 10. Repo
 
-`Yuming-Yang/benchlint`, private. Python 3.12, uv, ruff, pytest, GitHub Actions. Runtime dependencies are standard library only **[default]** (`ast`, `json`, `tomllib`), so it drops into any CI.
+`Yuming-Yang/benchlint`, public (MIT). Python 3.12, uv, ruff, pytest, GitHub Actions. Runtime dependencies are standard library only **[default]** (`ast`, `json`, `tomllib`), so it drops into any CI.
