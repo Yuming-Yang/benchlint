@@ -129,6 +129,7 @@ Rejected alternatives, such as an LLM judge for policy violations, SWE-bench sup
   - By reading the tool source, one of the two missing tasks is explained: retail task 12 refunds to a payment method the tool rejects.
   - Upstream reports such replay failures in [tau2-bench#499](https://github.com/sierra-research/tau2-bench/issues/499).
 - **Refusal tasks count as defects.** Some tasks expect the agent to refuse, and a do-nothing agent then passes. benchlint reports these as `null-pass` errors, as ABC and tau2-bench#384 do, because the grader cannot tell a refusal from inaction. A maintainer may consider that pass intended. (D13)
+  - An opt-in diagnostic groups null passes by their reference actions and compares a stricter scoring contract on synthetic traces: [docs/null-pass-diagnostic.md](docs/null-pass-diagnostic.md). (D14)
 - **Policy defects are out of scope.** 49 of the 56 τ²-bench fixes are policy or wording judgements (class C) that need a human or a model.
 - **Small field recall set.** Class-A recall is 4/5. The planted benchmark measures each check against its own definition, and the #384 comparison was read after the detectors existed, though the null-agent probe was not changed afterwards.
 - **The `fewshot-leak` rule was designed after looking at τ-bench's few-shot data**, so the HAL row is not a held-out test of it.
@@ -139,6 +140,7 @@ Rejected alternatives, such as an LLM judge for policy violations, SWE-bench sup
 
 ```
 src/benchlint/      loaders, tool scan, graders, probes, checks, CLI
+examples/           opt-in null-pass diagnostic
 eval/               frozen known-defect labels and the evaluation script
 results/            committed evaluation output (checked in CI)
 tests/              unit tests and fixtures in both target formats
